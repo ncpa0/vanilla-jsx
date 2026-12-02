@@ -81,6 +81,10 @@ class CustomElement extends CustomFragment {
 class CustomTextNode {
   parent?: CustomElement | CustomFragment;
   constructor(public content: string) {}
+
+  get textContent(): string | null {
+    return this.content;
+  }
 }
 
 class CustomEvent {}

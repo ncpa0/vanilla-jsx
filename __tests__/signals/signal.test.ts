@@ -1381,7 +1381,7 @@ describe("VSignal()", () => {
         foo: 1,
         bar: "2",
       });
-      const fooSig = s.$prop("foo");
+      const fooSig = sig.prop(s, "foo");
       expect(fooSig.get()).toEqual(1);
 
       s.dispatch((c) => ({ ...c, foo: 42 }));
@@ -1396,7 +1396,7 @@ describe("VSignal()", () => {
 
     it("throws if the signal value is not an object", () => {
       const s = sig(1);
-      const derived = s.$prop("toString");
+      const derived = sig.prop(s, "toString");
       expect(derived.get()).toBeNull();
       expect(console.error).toHaveBeenLastCalledWith(
         new Error("value is not an object"),

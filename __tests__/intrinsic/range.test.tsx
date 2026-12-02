@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Range } from "../../src";
-import { Fragment, jsx } from "../../src/jsx-runtime";
+import { jsx } from "../../src/jsx-runtime";
 import { sig } from "../../src/signals";
 
 describe("Map", () => {

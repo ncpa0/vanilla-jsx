@@ -1,4 +1,4 @@
-import { GetElement, Reconciler, jsx } from "../reconciler/reconciler";
+import { GetElement, jsx, Reconciler } from "../reconciler/reconciler";
 import { sigProxy } from "../sig-proxy/_proxy";
 
 export type RangeProps<T> = {
@@ -42,10 +42,10 @@ class RenderMemory<T> {
 
 const getRenderFn = <T,>(props: {
   children: any;
-}): ((elem: T) => JSX.Element) => {
+}): (elem: T) => JSX.Element => {
   if (
-    Array.isArray(props.children) &&
-    typeof props.children[0] === "function"
+    Array.isArray(props.children)
+    && typeof props.children[0] === "function"
   ) {
     return props.children[0];
   } else if (typeof props.children === "function") {
@@ -121,16 +121,19 @@ const mapBindingFactory = <T,>(memo: RenderMemory<T>, props: RangeProps<T>) => {
  *   {(value) => <li>{value}</li>}
  * </Range>
  */
-export function Range<T>(props: RangeProps<T>) {
+export function Range<T>(props: RangeProps<T>): JSX.Element {
   const memo = new RenderMemory<T>();
   const parent = props.into ?? <div />;
-  const signal = sigProxy(props.data);
+  const signal = sigProxy(props.data as RangeProps<T>["data"]);
 
   if (!props.noclass) {
     Reconciler.interactions().addClassName(parent, "vjsx-range-container");
   }
 
-  signal.bindTo(parent, mapBindingFactory(memo, props));
+  signal.bindTo(
+    parent,
+    mapBindingFactory(memo, props as RangeProps<T>),
+  );
 
   return parent;
 }

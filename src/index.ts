@@ -14,6 +14,7 @@ export { ClassComponent } from "./class-component";
 export { $component, type ComponentApi } from "./component";
 export {
   type ClassName,
+  type PrimitiveClassNames,
   type StyleDict,
   type WithSignals,
 } from "./jsx-namespace/jsx.types";

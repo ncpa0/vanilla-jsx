@@ -1238,7 +1238,7 @@ describe("signal handling", () => {
     const source1 = sig({ foo: 1, bar: "2" });
     const source2 = sig({ q: "foo,bar,baz", q2: "a", q3: "b" });
 
-    const sink1 = source2.$prop("q").derive(v => v.split(","));
+    const sink1 = sig.prop(source2, "q").derive(v => v.split(","));
     const sink2 = source2.derive(({ q2, q3 }) => ({ q2, q3 }), {
       compare: (a, b) => a.q2 === b.q2 && b.q3 === b.q3,
     });

@@ -335,7 +335,7 @@ describe("Switch", () => {
     const s = sig<"a" | "b" | "c">("a");
     const renderCounts = { a: 0, b: 0, c: 0 };
 
-    const elem = (
+    (
       <div>
         <Switch value={s}>
           <Case match={"a"} memo>

@@ -60,6 +60,16 @@ export type SignalListenerReference<T> = Readonly<{
 export type CompareFn<T> = (a: T, b: T) => boolean;
 type Deps = [value: any, compareFn: CompareFn<any>][];
 
+export type IsObject<T> = T extends any[] ? false
+  : T extends null ? false
+  : T extends Function ? false
+  : T extends Map<any, any> ? false
+  : T extends Set<any> ? false
+  : T extends object ? true
+  : false;
+
+export type Keys<T> = IsObject<T> extends true ? keyof T : never;
+
 export interface ReadonlySignal<T> {
   /**
    * Add a listener to the signal. The listener will be called immediately with
@@ -149,15 +159,6 @@ export interface ReadonlySignal<T> {
     value: T extends (any[] | readonly any[]) ? Widen<T[number]> : never,
   ): ReadonlySignal<boolean>;
   /**
-   * Derive Property
-   *
-   * Create a new readonly signal from the current signal object by extracting it's given property.
-   * Equvalent to `signal.derive(obj => obj[key])`
-   *
-   * Can only be used if the signal value is an Object.
-   */
-  $prop<K extends keyof T>(key: K): ReadonlySignal<T[K]>;
-  /**
    * Creates a derived signal containing the length of the value in the parent signal, equivalent
    * to `signal.derive(value => value.length)`.
    */
@@ -176,7 +177,7 @@ export interface ReadonlySignal<T> {
    *
    * Can only be used if the signal value is an Object.
    */
-  $pick<F extends keyof T>(...properties: F[]): ReadonlySignal<Pick<T, F>>;
+  $pick<F extends Keys<T>>(...properties: F[]): ReadonlySignal<Pick<T, F>>;
   /**
    * Derive a object with a subset of properties.
    *
@@ -186,7 +187,7 @@ export interface ReadonlySignal<T> {
    *
    * Can only be used if the signal value is an Object.
    */
-  $omit<F extends keyof T>(...properties: F[]): ReadonlySignal<Omit<T, F>>;
+  $omit<F extends Keys<T>>(...properties: F[]): ReadonlySignal<Omit<T, F>>;
 }
 
 export interface Signal<T> extends ReadonlySignal<T> {
@@ -1220,8 +1221,11 @@ class VSignal<T> implements Signal<T> {
     });
   }
 
-  public $prop<K extends keyof T>(key: K): ReadonlySignal<T[K]> {
-    return this.derive((value) => {
+  public static prop<S, K extends keyof S>(
+    sig: ReadonlySignal<S>,
+    key: K,
+  ): ReadonlySignal<S[K]> {
+    return sig.derive((value) => {
       if (typeof value !== "object" || value == null) {
         throw new Error("value is not an object");
       }
@@ -1515,6 +1519,11 @@ interface SignalConstructor {
    * be wrapped in a signal.
    */
   includes: typeof VSignal.includes;
+
+  prop<S, K extends keyof S>(
+    sig: ReadonlySignal<S>,
+    key: K,
+  ): ReadonlySignal<S[K]>;
 }
 
 /**
@@ -1542,6 +1551,7 @@ signal.when = VSignal.when;
 signal.not = VSignal.not;
 signal.eq = VSignal.eq;
 signal.includes = VSignal.includes;
+signal.prop = VSignal.prop;
 
 /**
  * Alias for `signal()`.

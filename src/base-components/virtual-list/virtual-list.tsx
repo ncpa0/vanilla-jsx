@@ -15,7 +15,12 @@ import { ItemHeightModel } from "./height-models/height-model-interface";
 import { Slot } from "./slot";
 
 export type VirtualListProps<T> = {
-  data: JSX.Signal<readonly T[]>;
+  /**
+   * Must be a signal implementing the vanilla-jsx `ReadonlySignal` interface
+   * (`sig()` / `signal()`), not an interop signal - the component reads the
+   * current value synchronously via `get()`.
+   */
+  data: ReadonlySignal<readonly T[]>;
   /**
    * Don't add the default class name to the parent element.
    * (`vjsx-virt-list-container`)
@@ -115,8 +120,11 @@ export class VirtualList<T> extends ClassComponent<VirtualListProps<T>> {
   /** Last observed `scrollTop`, used to derive scroll direction. */
   private lastScrollTop = 0;
 
-  constructor(props: VirtualListProps<T>, init: ClassComponentInit) {
-    super(props, init);
+  constructor(
+    props: VirtualListProps<T>,
+    init: ClassComponentInit,
+  ) {
+    super(props as VirtualListProps<T>, init);
 
     this.heightModel = this.createHeightModel(props.data.get());
 

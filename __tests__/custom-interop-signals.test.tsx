@@ -5,7 +5,7 @@ import {
   signal,
 } from "@preact/signals-core";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { ClassName } from "../src";
+import { PrimitiveClassNames } from "../src";
 // @ts-ignore
 import { Fragment, jsx } from "../src/jsx-runtime";
 import { SignalInteropInterface } from "../src/sig-proxy/_interface";
@@ -358,8 +358,8 @@ describe("Custom interop signals", () => {
       });
 
       it("correctly handles array with signals", () => {
-        const cname1 = signal<ClassName>("foo");
-        const cname2 = signal<ClassName>("baz");
+        const cname1 = signal<PrimitiveClassNames>("foo");
+        const cname2 = signal<PrimitiveClassNames>("baz");
         const elem = <div class={[cname1, "bar", cname2, null, "qux"]} />;
         expect(elem.outerHTML).toEqual("<div class=\"foo bar baz qux\"></div>");
 

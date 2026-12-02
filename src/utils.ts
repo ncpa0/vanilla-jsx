@@ -52,7 +52,7 @@ export default function throttle<F extends (...args: any[]) => any>(
    * `callback` is executed at the proper times in `throttle` and `end`
    * debounce modes.
    */
-  let timeoutID: number | undefined;
+  let timeoutID: ReturnType<typeof setTimeout> | undefined;
   let cancelled = false;
 
   // Keep track of the last time `callback` was executed.

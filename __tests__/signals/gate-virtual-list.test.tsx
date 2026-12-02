@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { If } from "../../src/base-components/if";
 import { Case, Switch } from "../../src/base-components/switch";
 import { VirtualList } from "../../src/base-components/virtual-list/virtual-list";
-import { sig } from "../../src/signals";
 import { jsx } from "../../src/reconciler/reconciler";
+import { sig } from "../../src/signals";
 import { sleep } from "../utils";
 
 describe("VirtualList", () => {
@@ -208,7 +208,7 @@ describe("VirtualList rows containing If/Switch", () => {
         pageSize={4}
         render={(value) => (
           <If
-            condition={value.$prop("on") as any}
+            condition={sig.prop(value, "on") as any}
             memo
             then={() => <div>on</div>}
             else={() => <div>off</div>}
@@ -245,7 +245,7 @@ describe("VirtualList rows containing If/Switch", () => {
         initialRender={4}
         pageSize={4}
         render={(value) => (
-          <Switch value={value.$prop("kind") as any}>
+          <Switch value={sig.prop(value, "kind")}>
             <Case match="a">{() => <div>A</div>}</Case>
             <Case match="b">{() => <div>B</div>}</Case>
           </Switch>

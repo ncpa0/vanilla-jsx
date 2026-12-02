@@ -146,6 +146,11 @@ declare global {
     }
 
     interface IntrinsicElements {
+      /**
+       * Fragments compile to this tag name - `Fragment` is a `""` shim,
+       * see `src/reconciler/reconciler.ts`.
+       */
+      "": { children?: Children | Children[] };
       a: HTMLProps<VanillaJSX.AnchorTagProps>;
       abbr: HTMLProps<VanillaJSX.AbbrTagProps>;
       address: HTMLProps<VanillaJSX.AddressTagProps>;

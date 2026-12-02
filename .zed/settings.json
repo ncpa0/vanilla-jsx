@@ -1,7 +1,7 @@
 {
   "languages": {
     "JavaScript": {
-      "language_servers": ["typescript-language-server", "!vtsls"],
+      "language_servers": ["typescript-ls"],
       "formatter": {
         "external": {
           "command": "dprint",
@@ -10,7 +10,7 @@
       },
     },
     "TypeScript": {
-      "language_servers": ["typescript-language-server"],
+      "language_servers": ["typescript-ls"],
       "formatter": {
         "external": {
           "command": "dprint",
@@ -19,7 +19,7 @@
       },
     },
     "TSX": {
-      "language_servers": ["typescript-language-server"],
+      "language_servers": ["typescript-ls"],
       "formatter": {
         "external": {
           "command": "dprint",
