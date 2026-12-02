@@ -1,5 +1,10 @@
 import { InteractionInterface, Primitive } from "../dom/interaction-interface";
-import { ClassName, StyleDict } from "../jsx-namespace/jsx.types";
+import {
+  ClassName,
+  ClassNameDict,
+  PrimitiveClassNames,
+  StyleDict,
+} from "../jsx-namespace/jsx.types";
 import {
   SignalProxyListenerRef,
   SignalsReg,
@@ -68,49 +73,89 @@ export class BindingFactories<
         this.dom.setClass(elem, String(value));
         return;
       case "object":
-        if (isArray(value)) {
+        if (value == null) {
           this.dom.setClass(elem, "");
-          for (let i = 0; i < value.length; i++) {
-            const cname = value[i];
-            switch (typeof cname) {
+          return;
+        }
+
+        // case: "Array"
+        if (isArray(value)) {
+          const arr = value.flat(5);
+
+          this.dom.setClass(elem, "");
+          for (let i = 0; i < arr.length; i++) {
+            const entry = arr[i];
+            switch (typeof entry) {
               case "string":
-                this.dom.addClassName(elem, cname);
+                this.dom.addClassName(elem, entry);
                 break;
               case "number":
-                this.dom.addClassName(elem, String(cname));
+                this.dom.addClassName(elem, String(entry));
                 break;
               case "object":
-                if (SignalsReg.isSignal(cname)) {
-                  if (cname != null) {
-                    const signal = sigProxy(cname);
-                    signal.bindTo(elem, this.createSimpleClassNameBinding());
-                  }
-                } else if (cname != null) {
-                  if (Symbol.toPrimitive in cname) {
-                    this.dom.addClassName(elem, String(cname));
+                if (entry == null) {
+                  continue;
+                }
+
+                // case: "Signal"
+                if (SignalsReg.isSignal(entry)) {
+                  const signal = sigProxy(entry);
+                  signal.bindTo(elem, this.createSimpleClassNameBinding());
+                  continue;
+                }
+
+                // case: "strigifyiable object"
+                if (Symbol.toPrimitive in entry) {
+                  this.dom.addClassName(
+                    elem,
+                    String(entry[Symbol.toPrimitive]()),
+                  );
+                  continue;
+                }
+
+                // case: Record<string, boolean | Signal<boolean>>
+                const entries = Object.entries(entry);
+                for (const [cname, condition] of entries) {
+                  const setCname = this.createConditionalClassNameBinding(
+                    cname,
+                  );
+                  if (
+                    typeof condition === "object"
+                    && SignalsReg.isSignal(condition)
+                  ) {
+                    const signal = sigProxy(condition);
+                    signal.bindTo(elem, setCname);
                   } else {
-                    console.warn(
-                      "unsupported object used as class name",
-                      cname,
-                    );
+                    setCname(elem, condition);
                   }
                 }
+
+                break;
+              case "boolean":
+              case "undefined":
+                // no-op
                 break;
               default:
-                console.warn("unsupported value used as class name:", cname);
+                console.warn("unsupported value used as class name:", entry);
             }
           }
           return;
         }
+
+        // case: "Signal"
         if (SignalsReg.isSignal(value)) {
           const signal = sigProxy(value);
           signal.bindTo(elem, this.setClassName.bind(this));
           return;
         }
+
+        // case: "strigifyiable object"
         if (Symbol.toPrimitive in value) {
-          this.dom.setClass(elem, String(value));
+          this.dom.setClass(elem, String(String(value[Symbol.toPrimitive]())));
           return;
         }
+
+        // case: Record<string, boolean | Signal<boolean>>
         const entries = Object.entries(value);
         this.dom.setClass(elem, "");
         for (const [cname, condition] of entries) {
@@ -230,7 +275,7 @@ export class BindingFactories<
     let lastNames: string = "";
     return (
       elem: Element,
-      cname: string | number | boolean | { [Symbol.toPrimitive](): any },
+      cname: PrimitiveClassNames | ClassNameDict,
     ) => {
       this.dom.removeClassName(elem, lastNames);
       switch (typeof cname) {
@@ -244,12 +289,39 @@ export class BindingFactories<
           lastNames = name;
           break;
         case "object":
+          if (cname == null) {
+            break;
+          }
+
           if (Symbol.toPrimitive in cname) {
             const name = String(cname);
             this.dom.addClassName(elem, name);
             lastNames = name;
             break;
           }
+
+          if (isArray(cname)) {
+            lastNames = "";
+            break;
+          }
+
+          // case: Record<string, boolean | Signal<boolean>>
+          const lastNamesArr: string[] = [];
+          const entries = Object.entries(cname);
+          for (const [cname, condition] of entries) {
+            if (!!condition) {
+              this.dom.addClassName(elem, cname);
+              lastNamesArr.push(cname);
+            } else {
+              this.dom.removeClassName(elem, cname);
+            }
+          }
+          lastNames = lastNamesArr.join(" ");
+          break;
+        case "boolean":
+        case "undefined":
+          // no-op
+          break;
         default:
           lastNames = "";
       }

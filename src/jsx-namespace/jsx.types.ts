@@ -55,25 +55,46 @@ export type WithSignals<T> = {
   [K in keyof T]: T[K] | JSX.Signal<T[K]>;
 };
 
-export type ClassName =
+export type StringifiableObject = { [Symbol.toPrimitive](): any };
+
+export type PrimitiveClassNames =
   | string
   | number
+  | null
+  | undefined
   | boolean
-  | { [Symbol.toPrimitive](): any }
-  | Array<
-    string | JSX.Signal<string> | number | null | undefined | boolean | {
-      [Symbol.toPrimitive](): any;
-    }
+  | StringifiableObject;
+
+export type ClassNameDict = Record<
+  string | number,
+  boolean | string | number | null | undefined
+>;
+
+export type ClassNameDictWithSigs = Record<
+  string | number,
+  | boolean
+  | string
+  | number
+  | null
+  | undefined
+  | JSX.Signal<boolean | string | number | null | undefined>
+>;
+
+export type NestableArray<T> = Array<T | Array<T | Array<T | Array<T>>>>;
+
+export type ClassName =
+  | PrimitiveClassNames
+  | ClassNameDictWithSigs
+  | NestableArray<
+    | JSX.Signal<PrimitiveClassNames | ClassNameDict>
+    | PrimitiveClassNames
+    | ClassNameDictWithSigs
   >
-  | Record<string, any>
   | JSX.Signal<
-    Array<
-      string | number | null | undefined | boolean | {
-        [Symbol.toPrimitive](): any;
-      }
-    >
-  >
-  | JSX.Signal<Record<string, any>>;
+    | PrimitiveClassNames
+    | ClassNameDict
+    | NestableArray<PrimitiveClassNames | ClassNameDict>
+  >;
 
 export type StyleDict =
   & Partial<CSSDict>

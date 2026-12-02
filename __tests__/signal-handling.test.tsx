@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { ClassName } from "../src";
+import {
+  ClassNameDict,
+  NestableArray,
+  PrimitiveClassNames,
+  StringifiableObject,
+} from "../src/jsx-namespace/jsx.types";
 import { Fragment, jsx } from "../src/jsx-runtime";
 import { sig, VSignal } from "../src/signals";
 import { gc } from "./gc-util";
@@ -752,8 +757,8 @@ describe("signal handling", () => {
       });
 
       it("correctly handles array with signals", () => {
-        const cname1 = sig<ClassName>("foo");
-        const cname2 = sig<ClassName>("baz");
+        const cname1 = sig("foo");
+        const cname2 = sig<string | boolean>("baz");
         const elem = <div class={[cname1, "bar", cname2, null, "qux"]} />;
         expect(elem.outerHTML).toEqual("<div class=\"foo bar baz qux\"></div>");
 
@@ -767,26 +772,7 @@ describe("signal handling", () => {
         expect(elem.outerHTML).toEqual("<div class=\"bar qux oof zab\"></div>");
       });
 
-      it("VS correctly handles array elements containing multiple class names in one string", () => {
-        // const s = sig("foo bar baz");
-        // const elem = <div class={[s, "qux coorge"]} />;
-        // expect(elem.outerHTML).toEqual(
-        //   "<div class=\"foo bar baz qux coorge\"></div>",
-        // );
-
-        // s.dispatch("bar baz");
-        // expect(elem.outerHTML).toEqual(
-        //   "<div class=\"qux coorge bar baz\"></div>",
-        // );
-
-        // s.dispatch("bar");
-        // expect(elem.outerHTML).toEqual("<div class=\"qux coorge bar\"></div>");
-
-        // s.dispatch("foo baz");
-        // expect(elem.outerHTML).toEqual(
-        //   "<div class=\"qux coorge foo baz\"></div>",
-        // );
-
+      it("correctly handles array elements containing multiple class names in one string", () => {
         const s2 = sig(["foo bar baz"]);
         const elem2 = <div class={s2} />;
         expect(elem2.outerHTML).toEqual("<div class=\"foo bar baz\"></div>");
@@ -831,7 +817,7 @@ describe("signal handling", () => {
           },
         };
 
-        const cname1 = sig<ClassName>(obj1);
+        const cname1 = sig<StringifiableObject | string>(obj1);
 
         const elem = <div class={["foo", cname1]} />;
         expect(elem.outerHTML).toEqual("<div class=\"foo c1\"></div>");
@@ -856,7 +842,10 @@ describe("signal handling", () => {
           },
         };
 
-        const cname1 = sig<ClassName>([obj1]);
+        const cname1 = sig<
+          | PrimitiveClassNames
+          | Array<PrimitiveClassNames>
+        >([obj1]);
 
         const elem = <div class={cname1} />;
         expect(elem.outerHTML).toEqual("<div class=\"cn1\"></div>");
@@ -877,6 +866,191 @@ describe("signal handling", () => {
 
         cname1.dispatch(["notaobject", "obj1"]);
         expect(elem.outerHTML).toEqual("<div class=\"notaobject obj1\"></div>");
+      });
+
+      it("corretly handle an array of all possible types", () => {
+        const s1 = sig("qux");
+        const s2 = sig<Record<string, any>>({ coorge: true });
+        const s3 = sig(true);
+        const s4 = sig({ [Symbol.toPrimitive]: () => "prim2" as string });
+
+        const elem = (
+          <div
+            class={[
+              "foo",
+              { bar: true, baz: false },
+              { [Symbol.toPrimitive]: () => "prim1" },
+              s1,
+              s2,
+              { dictS3: s3 },
+              s4,
+            ]}
+          />
+        );
+        expect(elem.outerHTML).toEqual(
+          `<div class="foo bar prim1 qux coorge dictS3 prim2"></div>`,
+        );
+
+        s1.dispatch("notQux");
+        expect(elem.outerHTML).toEqual(
+          `<div class="foo bar prim1 coorge dictS3 prim2 notQux"></div>`,
+        );
+
+        s2.dispatch({ coorge: true, coorge2: true });
+        expect(elem.outerHTML).toEqual(
+          `<div class="foo bar prim1 dictS3 prim2 notQux coorge coorge2"></div>`,
+        );
+
+        s2.dispatch({ coorge: false, coorge2: true });
+        expect(elem.outerHTML).toEqual(
+          `<div class="foo bar prim1 dictS3 prim2 notQux coorge2"></div>`,
+        );
+
+        s3.dispatch(false);
+        expect(elem.outerHTML).toEqual(
+          `<div class="foo bar prim1 prim2 notQux coorge2"></div>`,
+        );
+
+        s4.dispatch({ [Symbol.toPrimitive]: () => "" });
+        expect(elem.outerHTML).toEqual(
+          `<div class="foo bar prim1 notQux coorge2"></div>`,
+        );
+
+        s4.dispatch({ [Symbol.toPrimitive]: () => "newPrim" });
+        expect(elem.outerHTML).toEqual(
+          `<div class="foo bar prim1 notQux coorge2 newPrim"></div>`,
+        );
+      });
+
+      it("corretly handle nested arrays", () => {
+        const s1 = sig("qux");
+        const s2 = sig<ClassNameDict>({ coorge: true });
+        const s3 = sig(true);
+        const s4 = sig({ [Symbol.toPrimitive]: () => "prim2" as string });
+
+        const elem = (
+          <div
+            class={[
+              ["abc"],
+              "foo",
+              [{ bar: true, baz: false }, {
+                [Symbol.toPrimitive]: () => "prim1",
+              }],
+              s1,
+              [s2, [{ dictS3: s3 }, [s4]]],
+            ]}
+          />
+        );
+        expect(elem.outerHTML).toEqual(
+          `<div class="abc foo bar prim1 qux coorge dictS3 prim2"></div>`,
+        );
+
+        s1.dispatch("notQux");
+        expect(elem.outerHTML).toEqual(
+          `<div class="abc foo bar prim1 coorge dictS3 prim2 notQux"></div>`,
+        );
+
+        s2.dispatch({ coorge: true, coorge2: true });
+        expect(elem.outerHTML).toEqual(
+          `<div class="abc foo bar prim1 dictS3 prim2 notQux coorge coorge2"></div>`,
+        );
+
+        s2.dispatch({ coorge: false, coorge2: true });
+        expect(elem.outerHTML).toEqual(
+          `<div class="abc foo bar prim1 dictS3 prim2 notQux coorge2"></div>`,
+        );
+
+        s3.dispatch(false);
+        expect(elem.outerHTML).toEqual(
+          `<div class="abc foo bar prim1 prim2 notQux coorge2"></div>`,
+        );
+
+        s4.dispatch({ [Symbol.toPrimitive]: () => "" });
+        expect(elem.outerHTML).toEqual(
+          `<div class="abc foo bar prim1 notQux coorge2"></div>`,
+        );
+
+        s4.dispatch({ [Symbol.toPrimitive]: () => "newPrim" });
+        expect(elem.outerHTML).toEqual(
+          `<div class="abc foo bar prim1 notQux coorge2 newPrim"></div>`,
+        );
+      });
+
+      it("corretly handle a signal with array of all possible types", () => {
+        const s1 = sig<
+          | PrimitiveClassNames
+          | ClassNameDict
+          | NestableArray<PrimitiveClassNames | ClassNameDict>
+        >("foo");
+
+        const elem = <div class={s1} />;
+        expect(elem.outerHTML).toEqual(
+          `<div class="foo"></div>`,
+        );
+
+        s1.dispatch({ foo: 1, bar: 2, baz: 0 });
+        expect(elem.outerHTML).toEqual(
+          `<div class="foo bar"></div>`,
+        );
+
+        s1.dispatch(["bar", "baz"]);
+        expect(elem.outerHTML).toEqual(
+          `<div class="bar baz"></div>`,
+        );
+
+        s1.dispatch([{ hehe: "0" }, "baz"]);
+        expect(elem.outerHTML).toEqual(
+          `<div class="hehe baz"></div>`,
+        );
+
+        s1.dispatch([{ hehe: "" }, "baz", ["nested"]]);
+        expect(elem.outerHTML).toEqual(
+          `<div class="baz nested"></div>`,
+        );
+
+        s1.dispatch([{ hehe: 1 }, ["nested", [{
+          doubleNestedDict: 1,
+        }]]]);
+        expect(elem.outerHTML).toEqual(
+          `<div class="hehe nested doubleNestedDict"></div>`,
+        );
+
+        s1.dispatch([{ hehe: 1 }, ["nested", [{
+          doubleNestedDict: 0,
+        }]]]);
+        expect(elem.outerHTML).toEqual(
+          `<div class="hehe nested"></div>`,
+        );
+      });
+
+      it("removes classes for keys removed from a dict signal in an array", () => {
+        const s = sig<ClassNameDict>({ foo: true, bar: true });
+        const elem = <div class={[s]} />;
+        expect(elem.outerHTML).toEqual(`<div class="foo bar"></div>`);
+
+        s.dispatch({ bar: true });
+        expect(elem.outerHTML).toEqual(`<div class="bar"></div>`);
+      });
+
+      it("removes dict classes when an array signal switches back to a string", () => {
+        const s = sig<PrimitiveClassNames | ClassNameDict>("foo");
+        const elem = <div class={[s]} />;
+        expect(elem.outerHTML).toEqual(`<div class="foo"></div>`);
+
+        s.dispatch({ bar: true });
+        expect(elem.outerHTML).toEqual(`<div class="bar"></div>`);
+
+        s.dispatch("baz");
+        expect(elem.outerHTML).toEqual(`<div class="baz"></div>`);
+      });
+
+      it("removes classes for keys dropped from a dict signal that previously dispatched a falsy sibling", () => {
+        const s = sig<ClassNameDict>({ a: true, b: false });
+        const elem = <div class={[s]} />;
+        expect(elem.outerHTML).toEqual(`<div class="a"></div>`);
+
+        s.dispatch({ b: true });
+        expect(elem.outerHTML).toEqual(`<div class="b"></div>`);
       });
     });
 
