@@ -49,8 +49,6 @@ import type { ReadonlySignal } from "../signals";
 import { PropsForElement } from "./prop-types/shared/props-for-element";
 import { CSSDict } from "./styles-dict";
 
-export {};
-
 export type WithSignals<T> = {
   [K in keyof T]: T[K] | JSX.Signal<T[K]>;
 };

@@ -14,7 +14,11 @@ export { ClassComponent } from "./class-component";
 export { $component, type ComponentApi } from "./component";
 export {
   type ClassName,
+  type ClassNameDict,
+  type ClassNameDictWithSigs,
+  type NestableArray,
   type PrimitiveClassNames,
+  type StringifiableObject,
   type StyleDict,
   type WithSignals,
 } from "./jsx-namespace/jsx.types";

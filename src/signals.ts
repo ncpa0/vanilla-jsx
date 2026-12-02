@@ -1,7 +1,12 @@
 export {
   type AsReadonlySignal,
   type AsSignal,
+  type CompareFn,
+  type DeriveFn,
   type DispatchFunc,
+  type ImmerDispatchFunc,
+  type IsObject,
+  type Keys,
   type MaybeReadonlySignal,
   type MaybeSignal,
   type ReadonlySignal,
