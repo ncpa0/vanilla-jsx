@@ -2,8 +2,8 @@
   "packageManager": "yarn",
   "parallel": true,
   "hooks": {
-    "pre-push": [],
-    "pre-commit": [
+    "pre-commit": [],
+    "pre-push": [
       {
         "name": "TypeScript",
         "script": "test:tsc"
